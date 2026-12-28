@@ -82,3 +82,23 @@ func TestMe(t *testing.T) {
 	fmt.Println(me)
 
 }
+
+func TestSavedCommentsListingOptions(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		if q.Get("limit") != "10" || q.Get("after") != "t1_a+b" || q.Get("count") != "20" {
+			t.Errorf("unexpected saved comments query: %v", q)
+		}
+		fmt.Fprint(w, `{"data":{"children":[]}}`)
+	}))
+	defer server.Close()
+	u, err := url.Parse(server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	session := &OAuthSession{Client: &http.Client{Transport: RewriteTransport{URL: u}}}
+	_, err = session.SavedComments("alice", ListingOptions{Limit: 10, After: "t1_a+b", Count: 20})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
